@@ -1,4 +1,4 @@
-name: Check and publish Marina Vertex
+name: Vérifier Marina Vertex
 on:
   push:
     branches: [main]
@@ -6,10 +6,8 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
-  group: pages-${{ github.ref }}
+  group: checks-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   checks:
@@ -20,26 +18,3 @@ jobs:
         with:
           node-version: '22'
       - run: npm run check
-  deploy:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: checks
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@v4
-      - name: Prepare distributable site
-        run: |
-          mkdir -p dist/src
-          cp index.html dist/
-          cp src/*.js src/*.css dist/src/
-          cp -R atelier dist/
-          touch dist/.nojekyll
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
