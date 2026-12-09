@@ -28,6 +28,7 @@ document.querySelector("#tower").addEventListener("click", event => {
 draw();
 if (window.createTourViewer && window.exterieur) {
   const preview=window.createTourViewer(document.getElementById("preview3d"));
+  preview.setLight("dore");
   preview.show(window.exterieur,{target:[0,65,0],radius:87,yaw:.55,pitch:.36});
 }
 

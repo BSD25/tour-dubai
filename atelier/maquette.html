@@ -2,10 +2,18 @@
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Maquettes 3D · Tour de Dubaï</title>
 <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="maquette.css">
 <script defer src="vue3d.js"></script><script defer src="exterieur.js"></script><script defer src="interieurs.js"></script><script defer src="terrasses.js"></script><script defer src="export-glb.js"></script><script defer src="maquette.js"></script>
-</head><body><header><a class="brand" href="index.html">BSD25 <i>/</i> Études</a><nav aria-label="Navigation principale"><a href="index.html">Programme</a><a href="scenarios.html">Scénarios</a><a href="programme.pdf">Dossier PDF ↗</a></nav></header>
+</head><body><header><a class="brand" href="index.html">Marina Vertex <i>/</i> Dubaï</a><nav aria-label="Navigation principale"><a href="index.html">Programme</a><a href="scenarios.html">Scénarios</a><a href="programme.pdf">Dossier PDF ↗</a></nav></header>
 <main><div class="intro"><p class="eyebrow">ATELIER D’ARCHITECTURE · DUBAÏ MARINA</p><h1>Maquettes 3D</h1><p>Parcourez la tour, entrez dans les bureaux et les logements, puis explorez les terrasses ouvertes sur la marina.</p></div>
 <div class="atelier"><div class="viewport"><canvas id="maquette" tabindex="0" aria-label="Vue 3D de la tour. Utiliser les flèches gauche et droite pour tourner et les touches plus et moins pour zoomer."></canvas><div class="viewbar" aria-label="Caméra"><button id="left" aria-label="Tourner à gauche">↶</button><button id="right" aria-label="Tourner à droite">↷</button><button id="out" aria-label="Dézoomer">−</button><button id="in" aria-label="Zoomer">+</button><button id="reset">Recadrer</button></div></div>
 <aside><p class="eyebrow">POINT DE VUE</p><label for="view">Espace à visiter</label><select id="view"><option value="tour">Tour et promenade</option><option value="commerces">Galerie et commerces</option><option value="bureaux">Bureaux tech</option><option value="logements">Logements</option><option value="socle">Toit du socle</option><option value="sport">Terrasse du niveau 19</option><option value="sommet">Rooftop panoramique</option></select>
 <div id="types" hidden><label for="type">Plan du logement</label><select id="type"><option>Studio</option><option>T2</option><option>T3</option><option>T4</option></select></div>
+<fieldset class="light-picker">
+  <legend>Lumière</legend>
+  <div class="light-options">
+    <label><input type="radio" name="lumiere" value="jour" checked><span>Jour</span></label>
+    <label><input type="radio" name="lumiere" value="dore"><span>Heure dorée</span></label>
+    <label><input type="radio" name="lumiere" value="nuit"><span>Nuit</span></label>
+  </div>
+</fieldset>
 <div aria-live="polite"><h2 id="titreVue"></h2><p id="descriptionVue"></p></div><p class="guide">Glisser pour tourner. Utiliser la molette ou les boutons pour ajuster le zoom.</p><button id="exportGlb" class="viewLink">Télécharger cette vue en GLB</button><br><a href="maquettes-3d.zip" download>Les dix maquettes (.zip)</a></aside></div>
 <footer>Esquisses volumétriques et aménagements indicatifs issus du programme. <a href="index.html#calculs">Tester les hypothèses</a></footer></main></body></html>

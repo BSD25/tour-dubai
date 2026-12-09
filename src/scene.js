@@ -11,14 +11,18 @@ export function createScene(mount, {onStatus=()=>{}, onLabels=()=>{}}={}) {
   const renderer = new THREE.WebGLRenderer({antialias:true, alpha:false, powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.8));
   renderer.setSize(mount.clientWidth || 900, mount.clientHeight || 520);
-  renderer.setClearColor(0x07141d,1);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  // The architecture and sun are fixed; orbiting the camera reuses the shadow map.
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.45;
+  renderer.toneMappingExposure = 1.1;
   mount.replaceChildren(renderer.domElement);
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0b2433);
-  scene.fog = new THREE.Fog(0x0b2433,180,430);
+  scene.background = new THREE.Color(0xd6e8ed);
+  scene.fog = new THREE.Fog(0xd6e8ed,270,580);
   const camera = new THREE.PerspectiveCamera(42,1,.1,1000);
   camera.position.set(...FOCUS.all.camera);
   const controls = new OrbitControls(camera,renderer.domElement);
@@ -31,30 +35,61 @@ export function createScene(mount, {onStatus=()=>{}, onLabels=()=>{}}={}) {
   controls.target.set(...FOCUS.all.target);
   controls.update();
 
-  const hemi = new THREE.HemisphereLight(0xcbeeff,0x243b32,2.1);
+  const hemi = new THREE.HemisphereLight(0xe0f3ff,0xa5957d,1.55);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xffedc9,2.8);
-  sun.position.set(-80,145,55);
+  const sun = new THREE.DirectionalLight(0xffe6c6,2.35);
+  sun.position.set(-105,145,85);
+  sun.castShadow = true;
+  sun.target.position.set(0,40,0);
+  scene.add(sun.target);
+  Object.assign(sun.shadow.camera, {left:-120, right:120, top:125, bottom:-125, near:5, far:370});
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.shadow.mapSize.set(1024,1024);
+  sun.shadow.normalBias = .12;
   scene.add(sun);
-  const cool = new THREE.DirectionalLight(0x44a9d8,1.1);
+  const cool = new THREE.DirectionalLight(0xc8e5f4,.8);
   cool.position.set(65,40,-110);
   scene.add(cool);
 
   const material = (color,extra={})=>new THREE.MeshStandardMaterial({color,roughness:.65,metalness:.08,...extra});
-  const stone=material(0x314b50), cement=material(0x9ca7a1), sidewalk=material(0x667e7b);
+  const stone=material(0x827c6f), cement=material(0xc8bdac), sidewalk=material(0xa6a59a);
   const landscape=material(0x285e4d), grass=material(0x3e8365), leaf=material(0x2b7959);
-  const glass=material(0x1d6178,{metalness:.58,roughness:.2,transparent:true,opacity:.93});
-  const officeGlass=material(0x2b718b,{metalness:.68,roughness:.16});
-  const resGlass=material(0x2e8394,{metalness:.5,roughness:.19});
-  const frame=material(0xb9c3b9,{metalness:.65,roughness:.39});
+  const glass=material(0x699ea4,{metalness:.21,roughness:.25,transparent:true,opacity:.93});
+  const officeGlass=material(0x5e919f,{metalness:.32,roughness:.23});
+  const resGlass=material(0x80a8a4,{metalness:.28,roughness:.27});
+  const frame=material(0xb8b3a5,{metalness:.42,roughness:.39});
   const bright=material(0xd0d5c9,{metalness:.15,roughness:.76});
-  const glow=material(0x8be4dd,{emissive:0x0c5d58,emissiveIntensity:.75,roughness:.27});
+  const glow=material(0xffeac8,{emissive:0xffcea0,emissiveIntensity:.28,roughness:.27});
   const turquoise=material(0x21b7ba,{metalness:.22,roughness:.16,transparent:true,opacity:.89});
   const waterEdge=material(0xdce9dd,{metalness:.45,roughness:.28});
   const beach=material(0xd3c49f,{roughness:.96});
   const dark=material(0x1c3037), track=material(0x256a5e), sportLine=material(0xd2ead9,{emissive:0x124239});
   const sea=material(0x13566a,{metalness:.35,roughness:.28});
   const mats=[stone,cement,sidewalk,landscape,grass,leaf,glass,officeGlass,resGlass,frame,bright,glow,turquoise,waterEdge,beach,dark,track,sportLine,sea];
+  // Emissive glazing masks reuse the two tower meshes and follow their floor counts.
+  function windowLights(building, roomsAcross) {
+    const canvas = document.createElement('canvas');
+    canvas.width = roomsAcross * 12;
+    canvas.height = building.floors * 12;
+    const context = canvas.getContext('2d');
+    if (!context) return null;
+    context.fillStyle = '#000';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    for (let floor = 0; floor < building.floors; floor++) {
+      for (let room = 0; room < roomsAcross; room++) {
+        const pattern = (floor * 23 + room * 13 + floor * room) % 17;
+        if (pattern < 6) {
+          context.fillStyle = pattern < 3 ? '#ffe4b2' : '#e5c7ac';
+          context.fillRect(room * 12 + 2, floor * 12 + 3, 8, 6);
+        }
+      }
+    }
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    return texture;
+  }
+  officeGlass.emissiveMap = windowLights(BUILDINGS.office, 6);
+  resGlass.emissiveMap = windowLights(BUILDINGS.residential, 5);
   let isNight=false,isWire=false,showLabels=true;
   const wireMeshes=[];
   const baseGeometry=new THREE.BoxGeometry(1,1,1);
@@ -65,6 +100,8 @@ export function createScene(mount, {onStatus=()=>{}, onLabels=()=>{}}={}) {
   function box(w,h,d,x,y,z,mat,parent=scene,{wire=true}={}) {
     const mesh=new THREE.Mesh(baseGeometry,mat);
     mesh.scale.set(w,h,d); mesh.position.set(x,y,z);
+    mesh.receiveShadow = true;
+    mesh.castShadow = h > 5 && w > 2 && d > 2;
     parent.add(mesh);
     if(wire) wireMeshes.push(mesh);
     return mesh;
@@ -213,16 +250,18 @@ export function createScene(mount, {onStatus=()=>{}, onLabels=()=>{}}={}) {
   function reset() { setView('all'); }
   function setNight(active){
     isNight=!!active;
-    scene.background.set(isNight?0x04101c:0x0b2433);
-    scene.fog.color.set(isNight?0x04101c:0x0b2433);
-    hemi.intensity=isNight?.65:2.1;
-    sun.intensity=isNight?.15:2.8;
-    cool.intensity=isNight?2:1.1;
-    renderer.toneMappingExposure=isNight?1.9:1.45;
-    glow.emissiveIntensity=isNight?4:.75;
+    scene.background.set(isNight?0x152737:0xd6e8ed);
+    scene.fog.color.copy(scene.background);
+    hemi.intensity=isNight?.34:1.55;
+    sun.intensity=isNight?.13:2.35;
+    cool.color.set(isNight?0x82b3de:0xc8e5f4);
+    cool.intensity=isNight?.76:.8;
+    renderer.toneMappingExposure=isNight?1.05:1.1;
+    glow.emissiveIntensity=isNight?2.3:.28;
+    turquoise.emissive.set(isNight?0x17777c:0x000000);
     glass.emissive.set(isNight?0x0b2439:0x000000);
-    officeGlass.emissive.set(isNight?0x0a3542:0x000000);
-    resGlass.emissive.set(isNight?0x12454b:0x000000);
+    officeGlass.emissive.set(isNight?0xffdda9:0x000000);
+    resGlass.emissive.set(isNight?0xffc28f:0x000000);
   }
   function setWire(active) {
     isWire=!!active;
@@ -271,6 +310,9 @@ export function createScene(mount, {onStatus=()=>{}, onLabels=()=>{}}={}) {
       renderer.domElement.removeEventListener('webglcontextlost',contextLost);
       scene.traverse(obj=>{if(obj.isGeometry&&!tracked.includes(obj)) tracked.push(obj);});
       for(const g of [baseGeometry,sphereGeo,cylinderGeo,planeGeo])g.dispose();
+      officeGlass.emissiveMap?.dispose();
+      resGlass.emissiveMap?.dispose();
+      sun.shadow.dispose();
       for(const m of mats)m.dispose();
       renderer.dispose();
       if(renderer.domElement.parentNode===mount)mount.removeChild(renderer.domElement);

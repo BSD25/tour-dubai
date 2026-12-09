@@ -1,9 +1,43 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#153a3d"><title>Étude des scénarios · Tour de Dubaï</title><link rel="stylesheet" href="style.css">
 <style>
-.workbench{display:grid;gap:24px;padding-bottom:24px}.workbench article{background:#fffdf6;border:1px solid #c9d2c8;padding:clamp(16px,3vw,32px)}.workbench h2{margin-top:0}.workbench h3{margin:1rem 0 .45rem}.hyp,.resultGrid,.actions{display:flex;flex-wrap:wrap;gap:12px}.hyp label{display:grid;align-content:space-between;font-size:.86rem;gap:4px;flex:1 1 155px}.hyp input{width:100%}.resultGrid{margin:1em 0}.resultGrid div{flex:1 1 170px;padding:12px;background:#e8f1e9}.resultGrid strong,.resultGrid small{display:block}.resultGrid strong{font:normal 1.65rem Georgia,serif;color:#155947}.workbench details{border-top:1px solid #c9d2c8;padding:.7rem 0}.workbench summary{cursor:pointer;font-weight:650}.workbench details p{font-size:.91rem}.workbench .scroll{overflow:auto}.workbench table{border-collapse:collapse;min-width:100%;font-size:.87rem}.workbench td,.workbench th{padding:7px 10px;text-align:right;border-bottom:1px solid #d6ddd4}.workbench td:first-child,.workbench th:first-child{text-align:left}.workbench table input{width:7.5rem}.actions button,.actions .file{border:1px solid #416859;border-radius:4px;background:#fffdf6;padding:8px 12px;color:#23483f;font:inherit;cursor:pointer}.actions button:disabled{opacity:.55}.file input{max-width:180px}.notice{color:#893e22}.workbench caption{text-align:left;padding:.4rem 0}.workbench input:invalid{outline:2px solid #a34a29}
+.workbench { display: grid; grid-template-columns: minmax(0,1fr); gap: 20px; padding-bottom: 36px }
+.workbench article { min-width: 0; background: white; border: 1px solid var(--line); border-radius: var(--radius); padding: clamp(18px,3vw,40px) }
+.workbench h2 { font-size: clamp(1.7rem,2.9vw,2.65rem) }
+.workbench h3 { margin: 1rem 0 .45rem }
+.workbench article > p, .workbench details p { color: var(--muted); max-width: 92ch }
+.hyp, .resultGrid, .actions { display: flex; flex-wrap: wrap; gap: 12px }
+.hyp { margin-block: 20px }
+.hyp label { display: grid; align-content: space-between; font-size: .86rem; font-weight: 620; gap: 6px; flex: 1 1 160px }
+.hyp input { width: 100% }
+.resultGrid { margin: 22px 0 }
+.resultGrid div { flex: 1 1 170px; padding: 16px; background: var(--mist); border-radius: 10px }
+.resultGrid strong, .resultGrid small { display: block }
+.resultGrid strong { font-size: clamp(1.4rem,2.1vw,2rem); line-height: 1.15; letter-spacing: -.032em; font-weight: 630; color: var(--green); font-variant-numeric: tabular-nums }
+.resultGrid small { margin-top: 6px; color: var(--muted) }
+.workbench details { border-top: 1px solid var(--line); padding: 1rem 0 .4rem }
+.workbench summary { cursor: pointer; color: var(--green); font-weight: 650 }
+.workbench .scroll { overflow-x: auto }
+.workbench table { border-collapse: collapse; min-width: 100%; font-size: .87rem; font-variant-numeric: tabular-nums }
+.workbench th { color: var(--ink); background: var(--mist) }
+.workbench td, .workbench th { padding: 9px 11px; text-align: right; border-bottom: 1px solid var(--line) }
+.workbench td:first-child, .workbench th:first-child { text-align: left }
+.workbench table input { width: 7.5rem }
+.workbench caption { text-align: left; font-weight: 650; padding: .8rem 0 }
+.actions { align-items: center }
+.actions button, .actions .file {
+  display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; min-height: 42px;
+  max-width: 100%; border: 1px solid #91aaa7; border-radius: 8px; background: white;
+  padding: 9px 13px; color: var(--ink); font-size: .87rem; font-weight: 620; cursor: pointer;
+}
+.actions button:first-child { color: white; background: var(--ink); border-color: var(--ink) }
+.actions button:hover:not(:disabled) { background: var(--green); border-color: var(--green); color: white }
+.actions button:disabled { opacity: .55; cursor: default }
+.file input { width: 175px; padding: 0; font-size: .76rem; border: 0; border-radius: 0 }
+.workbench .notice { color: #854022 }
+.workbench input:invalid { outline: 2px solid #9b452e }
 </style><script defer src="scenarios.js"></script></head>
-<body><header><span class="brand">BSD25 <i>/</i> Études</span><nav><a href="index.html">Retour à la tour</a><a href="programme.pdf">Dossier PDF ↗</a></nav></header>
+<body><header><span class="brand">Marina Vertex <i>/</i> Dubaï</span><nav><a href="index.html">Retour à la tour</a><a href="programme.pdf">Dossier PDF ↗</a></nav></header>
 <main><div class="intro"><p class="eyebrow">ÉTUDE DE CONCEPT · SCÉNARIOS FICTIFS</p><h1>Énergie et rentabilité</h1><p>Comparer deux commandes d’éclairage sur un plateau de bureaux, puis étudier la vente et la location de 300 logements. Les hypothèses illustrent les méthodes de calcul du dossier.</p></div>
 <div class="workbench"><article><h2>Une journée dans les bureaux</h2><p>Le plateau reçoit ses occupants de 8 h à 18 h. La commande fixe allume l’éclairage de 7 h à 20 h. La commande par présence le limite aux mêmes heures d’occupation, à puissance identique.</p><div id="energy" class="hyp"></div><div id="energyResult" class="resultGrid" aria-live="polite"></div>
 <details><summary>Hypothèses physiques et bilan horaire</summary><p>Journée synthétique de 24 heures. Le refroidissement maintient une consigne identique dans les deux cas. Le besoin sensible inclut la transmission à travers 100 m² de paroi (U = 0,40 W/m²/K), 15 kW d’informatique en occupation et la chaleur de l’éclairage. La température extérieure et l’irradiance sont deux profils sinusoïdaux fictifs. L’irradiance atteint 0,8 kW/m² à midi. Rendement des modules 20 %, facteur de pertes 0,85. Sans stockage, la production couvre d’abord la demande de la même heure. Ce calcul partiel exclut ventilation, humidité et gains solaires par le vitrage.</p><div id="hourly" class="scroll"></div></details></article>

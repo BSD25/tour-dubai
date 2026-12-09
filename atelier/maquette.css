@@ -1,1 +1,56 @@
-.atelier{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(210px,1fr);margin:0 0 32px;border:1px solid var(--line);background:#fffdf6}.atelier aside{padding:22px;border-left:1px solid var(--line)}.atelier label{display:block;font-weight:650;font-size:.88rem;margin:14px 0 5px}.atelier h2{font-size:1.75rem;margin-top:24px}.viewport{position:relative;min-width:0;background:#e4ede8}.viewport canvas{display:block;width:100%;height:clamp(410px,60vh,650px);touch-action:none;cursor:grab}.viewport canvas:active{cursor:grabbing}.viewbar{position:absolute;bottom:12px;left:12px;display:flex;gap:4px}.viewbar button,.viewLink{background:#173e3c;color:white;border:0;border-radius:4px;padding:8px 13px;font:inherit;cursor:pointer}.viewbar button:focus-visible,canvas:focus-visible{outline:3px solid #c37443}.viewbar button:hover,.viewLink:hover{background:#166a5e}.guide{color:#4b625b;font-size:.85rem;border-top:1px solid var(--line);padding-top:12px}.viewLink{display:inline-block;text-decoration:none;margin:0 4px 12px 0}.brand{text-decoration:none} @media(max-width:750px){.atelier{grid-template-columns:1fr}.atelier aside{border-top:1px solid var(--line);border-left:0}.viewport canvas{height:400px}nav{flex-wrap:wrap}}
+.atelier {
+  display: grid; grid-template-columns: minmax(0,2.6fr) minmax(252px,1fr);
+  margin: 0 0 36px; border: 1px solid var(--line); background: white;
+  border-radius: var(--radius); overflow: hidden; box-shadow: 0 18px 45px -37px #13373e;
+}
+.atelier aside { padding: clamp(20px,2vw,32px); border-left: 1px solid var(--line); min-width: 0 }
+.atelier label { display: block; font-weight: 650; font-size: .87rem; margin: 14px 0 5px }
+.atelier h2 { font-size: clamp(1.55rem,2.25vw,2.25rem); margin: 27px 0 9px; text-align: left }
+#descriptionVue { color: var(--muted); margin: 0 }
+.viewport { position: relative; min-width: 0; background: var(--mist) }
+.viewport canvas { display: block; width: 100%; height: 100%; min-height: clamp(450px,62vh,675px); touch-action: none; cursor: grab }
+.viewport canvas:active { cursor: grabbing }
+.viewbar {
+  position: absolute; bottom: 14px; left: 14px; display: flex; flex-wrap: wrap; gap: 2px;
+  max-width: calc(100% - 28px); padding: 4px; background: #fcfdfcf2; border: 1px solid #afc0c3;
+  box-shadow: 0 3px 16px #17394219; border-radius: 11px;
+}
+.viewbar button {
+  min-width: 36px; min-height: 36px; padding: 5px 10px; border: 0; border-radius: 6px;
+  font-weight: 620; color: var(--ink); background: transparent;
+}
+.viewbar button:hover { color: var(--green); background: var(--mist) }
+.guide { padding-top: 16px; margin-top: 22px; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem }
+.viewLink {
+  display: inline-block; margin: 4px 0 11px; padding: 10px 15px; border-radius: 8px;
+  border: 1px solid var(--ink); background: var(--ink); color: white; font-size: .88rem; font-weight: 640;
+}
+.viewLink:hover { background: var(--green); border-color: var(--green) }
+.atelier aside > a { font-size: .88rem }
+@media (max-width: 760px) {
+  .atelier { grid-template-columns: minmax(0,1fr) }
+  .atelier aside { border-top: 1px solid var(--line); border-left: 0 }
+  .viewport canvas { height: clamp(315px,88vw,500px); min-height: 0 }
+  .viewbar { left: 8px; bottom: 8px }
+}
+.light-picker {
+  min-width: 0; margin: 18px 0 0; padding: 0; border: 0;
+}
+.light-picker legend { padding: 0; font-size: .87rem; font-weight: 650; margin-bottom: 6px }
+.light-options {
+  display: grid; grid-template-columns: .8fr 1.4fr .8fr; gap: 3px; padding: 3px;
+  background: #eaf1f0; border: 1px solid #bfcece; border-radius: 10px;
+}
+.light-options label { position: relative; display: block; margin: 0; cursor: pointer }
+.light-options input { position: absolute; width: 1px; height: 1px; padding: 0; margin: 0; opacity: 0 }
+.light-options span {
+  display: flex; justify-content: center; align-items: center; min-height: 37px;
+  padding: 4px; border-radius: 6px; text-align: center; color: #304c50;
+  font-size: .81rem; line-height: 1.15; font-weight: 610;
+}
+.light-options label:hover span { background: #d7e5e3 }
+.light-options input:checked + span { background: var(--ink); color: white }
+.light-options input:focus-visible + span { outline: 3px solid #996019; outline-offset: 1px }
+@media (forced-colors: active) {
+  .light-options input:checked + span { border: 2px solid Highlight }
+}

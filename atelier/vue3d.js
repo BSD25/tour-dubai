@@ -16,19 +16,60 @@
     return palette.get(color);
   }
 
+  // RGB illumination coefficients are shared by WebGL and the depth-buffered 2D renderer.
+  const lighting = {
+    jour: {
+      direction:[-.46,.80,.39], ambient:[.60,.67,.74], sun:[.46,.40,.31],
+      sky:["#c0d7e2","#e8ede7","#e8dfd1"], horizon:"#fff5d9", fixtures:.12,
+      shadow:"rgba(41,63,69,.27)"
+    },
+    dore: {
+      direction:[.76,.39,-.52], ambient:[.67,.61,.60], sun:[.49,.34,.19],
+      sky:["#a8b7ca","#efd5b8","#dbc3aa"], horizon:"#ffedce", fixtures:.50,
+      shadow:"rgba(67,49,56,.32)"
+    },
+    nuit: {
+      direction:[-.55,.66,.51], ambient:[.29,.36,.48], sun:[.16,.19,.23],
+      sky:["#142538","#2e4657","#435762"], horizon:"#617480", fixtures:1,
+      shadow:"rgba(7,15,24,.50)"
+    }
+  };
+  const emitters = new Map([
+    ["#ffe6ad", {source:[255,230,173], tint:[1,.62,.27]}],
+    ["#a7f3ff", {source:[167,243,255], tint:[.24,.79,1]}]
+  ]);
+
   function buildGeometry(builder) {
-    const faces = [], labels = [], vertices = [];
+    const faces = [], labels = [], vertices = [], lamps = [];
+    const lower = [Infinity,Infinity,Infinity], upper = [-Infinity,-Infinity,-Infinity];
     function face(points, normal, color) {
-      // The ambient component preserves detail on the shaded sides of cutaway rooms.
-      const shade = .72 + .28 * Math.max(0, dot(normal, [-.45, .80, .39]));
-      const bytes = rgb(color).map(channel => Math.round(channel * shade));
-      const rgba = new Uint8Array([bytes[0],bytes[1],bytes[2],255]);
-      faces.push({points, normal, pixel: new Uint32Array(rgba.buffer)[0]});
-      for (let i = 1; i < points.length - 1; i++) {
-        for (const p of [points[0], points[i], points[i+1]]) vertices.push(...p, bytes[0]/255, bytes[1]/255, bytes[2]/255);
+      const centre = [0,0,0];
+      for (const point of points) {
+        for(let i=0;i<3;i++) {
+          centre[i] += point[i] / points.length;
+          lower[i] = Math.min(lower[i],point[i]); upper[i] = Math.max(upper[i],point[i]);
+        }
+      }
+      const start = vertices.length;
+      for (let i=1;i<points.length-1;i++) {
+        for (const p of [points[0],points[i],points[i+1]]) vertices.push(...p,0,0,0);
+      }
+      faces.push({points,normal,centre,base:rgb(color),emitter:emitters.get(color),start,end:vertices.length});
+    }
+    function addLight(x,y,z,color,w,d,angle) {
+      const emitter=emitters.get(color);
+      if(!emitter) return;
+      // Long strip lights distribute their illumination along the fitting.
+      const length=Math.max(w,d), count=Math.min(12,Math.max(1,Math.ceil(length/3)));
+      const cs=Math.cos(angle),sn=Math.sin(angle);
+      for(let i=0;i<count;i++) {
+        const along=length*((i+.5)/count-.5);
+        const dx=w>=d?along*cs:along*sn, dz=w>=d?-along*sn:along*cs;
+        lamps.push({x:x+dx,y,z:z+dz,tint:emitter.tint});
       }
     }
     function box(x, y, z, width, height, depth, color, angle = 0) {
+      addLight(x,y,z,color,width,depth,angle);
       const cs = Math.cos(angle), sn = Math.sin(angle), w = width/2, d = depth/2, h = height/2;
       const corners = [[-w,-d],[w,-d],[w,d],[-w,d]];
       const ring = dy => corners.map(([u,v]) => [x+u*cs+v*sn, y+dy, z-u*sn+v*cs]);
@@ -42,6 +83,7 @@
       }
     }
     function cylinder(x,y,z,r,h,color) {
+      addLight(x,y,z,color,2*r,2*r,0);
       const count = 14, top = [], bottom = [];
       for(let i=0;i<count;i++) {
         const a=i*TAU/count, u=x+r*Math.cos(a), v=z+r*Math.sin(a);
@@ -54,7 +96,60 @@
       }
     }
     builder({box, cylinder, label: (x,y,z,text) => labels.push({position:[x,y,z],text:String(text)})});
-    return {faces, labels, vertices:new Float32Array(vertices)};
+    return {faces, labels, lamps, lower, upper, vertices:new Float32Array(vertices)};
+  }
+
+  function applyLight(scene, profile) {
+    const packed = new Uint8ClampedArray(4), pixel = new Uint32Array(packed.buffer);
+    packed[3]=255;
+    for(const f of scene.faces) {
+      if(f.emitter) {
+        packed.set(f.emitter.source);
+      } else {
+        const sunlight=Math.max(0,dot(f.normal,profile.direction));
+        const bounce=.035*(1+f.normal[1]);
+        const reflected=[0,0,0];
+        for(const lamp of scene.lamps) {
+          const dx=lamp.x-f.centre[0], dy=lamp.y-f.centre[1], dz=lamp.z-f.centre[2];
+          const distance2=dx*dx+dy*dy+dz*dz;
+          if(distance2>25) continue;
+          const incidence=(dx*f.normal[0]+dy*f.normal[1]+dz*f.normal[2])/Math.sqrt(distance2+.001);
+          if(incidence<=0) continue;
+          const strength=profile.fixtures*incidence*(1-distance2/25)/(1+.34*distance2);
+          for(let k=0;k<3;k++) reflected[k]+=strength*lamp.tint[k];
+        }
+        for(let k=0;k<3;k++) {
+          const base=f.base[k];
+          packed[k]=base*(profile.ambient[k]+sunlight*profile.sun[k]+bounce)
+            +Math.min(1,reflected[k])*(24+.30*base);
+        }
+      }
+      f.pixel=pixel[0];
+      for(let i=f.start+3;i<f.end;i+=6) {
+        for(let k=0;k<3;k++) scene.vertices[i+k]=packed[k]/255;
+      }
+    }
+  }
+
+  function backdrop(ctx,w,h,scene,view,scale,project,profile) {
+    const sky=ctx.createLinearGradient(0,0,w*.22,h);
+    sky.addColorStop(0,profile.sky[0]);sky.addColorStop(.64,profile.sky[1]);sky.addColorStop(1,profile.sky[2]);
+    ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+    const wash=ctx.createRadialGradient(w*.83,h*.28,0,w*.83,h*.28,Math.max(w,h)*.8);
+    wash.addColorStop(0,profile.horizon);wash.addColorStop(1,profile.horizon+"00");
+    ctx.save();ctx.globalAlpha=.6;ctx.fillStyle=wash;ctx.fillRect(0,0,w,h);ctx.restore();
+    // A soft contact shadow anchors the plinth to the studio ground plane.
+    const lo=scene.lower,hi=scene.upper;
+    const ground=[(lo[0]+hi[0])/2,lo[1],(lo[2]+hi[2])/2];
+    const [x,y]=project(ground);
+    const spanX=hi[0]-lo[0],spanZ=hi[2]-lo[2];
+    const rx=.64*scale*Math.hypot(view.right[0]*spanX,view.right[2]*spanZ);
+    const ry=.64*scale*Math.hypot(view.up[0]*spanX,view.up[2]*spanZ);
+    if(!(rx>0 && ry>0)) return;
+    ctx.save();ctx.translate(x,y);ctx.scale(rx,Math.max(ry,rx*.08));
+    const shade=ctx.createRadialGradient(0,0,.1,0,0,1.1);
+    shade.addColorStop(0,profile.shadow);shade.addColorStop(.58,profile.shadow);shade.addColorStop(1,"transparent");
+    ctx.fillStyle=shade;ctx.fillRect(-1.1,-1.1,2.2,2.2);ctx.restore();
   }
 
   function makeGpu() {
@@ -116,7 +211,8 @@
   // on computers that disable WebGL. It reuses its frame/depth buffers.
   function makeSoftware(ctx) {
     let frame, pixels, depths;
-    const background=new Uint32Array(new Uint8Array([233,238,231,255]).buffer)[0];
+    const surface=document.createElement("canvas");
+    const layer=surface.getContext("2d");
     function triangle(a,b,c,color,w,h){
       const xmin=Math.max(0,Math.floor(Math.min(a[0],b[0],c[0])));
       const xmax=Math.min(w-1,Math.ceil(Math.max(a[0],b[0],c[0])));
@@ -140,15 +236,16 @@
     }
     return (faces,axes,project,w,h)=>{
       if(!frame||frame.width!==w||frame.height!==h){
-        frame=ctx.createImageData(w,h);pixels=new Uint32Array(frame.data.buffer);depths=new Float32Array(w*h);
+        surface.width=w;surface.height=h;
+        frame=layer.createImageData(w,h);pixels=new Uint32Array(frame.data.buffer);depths=new Float32Array(w*h);
       }
-      pixels.fill(background);depths.fill(-Infinity);
+      pixels.fill(0);depths.fill(-Infinity);
       for(const f of faces){
         if(dot(f.normal,axes.eye)<=.00001)continue;
         const points=f.points.map(p=>{const screen=project(p);screen.push(dot(p,axes.eye));return screen;});
         for(let i=1;i<points.length-1;i++)triangle(points[0],points[i],points[i+1],f.pixel,w,h);
       }
-      ctx.putImageData(frame,0,0);
+      layer.putImageData(frame,0,0);ctx.drawImage(surface,0,0);
     };
   }
   window.createTourViewer = function(canvas) {
@@ -157,7 +254,7 @@
     let gpu=null;
     try {gpu=makeGpu();} catch { /* The same scene remains usable in software. */ }
     let scene, home, yaw=0, pitch=0, radius=20, target=[0,0,0], depth=100;
-    let frame=0;
+    let frame=0, light="jour";
     const positions=new Map();
     function basis(){
       const a=Math.sin(yaw), b=Math.cos(yaw), s=Math.sin(pitch), c=Math.cos(pitch);
@@ -173,12 +270,12 @@
       const axes=basis(), scale=Math.min(width,height)/(2*radius);
       const centerX=dot(target,axes.right), centerY=dot(target,axes.up);
       function project(point){return [width/2+(dot(point,axes.right)-centerX)*scale,height/2-(dot(point,axes.up)-centerY)*scale];}
-      ctx.fillStyle="#e9eee7";ctx.fillRect(0,0,width,height);
+      backdrop(ctx,width,height,scene,axes,scale,project,lighting[light]);
       if (!gpu || !gpu.draw(ctx,canvas,target,axes,width/(2*scale),height/(2*scale),depth)) {
         software(scene.faces,axes,project,width,height);
       }
       // Labels are screen-space callouts. Overlapping callouts are hidden at small scales.
-      ctx.save();ctx.scale(dpr,dpr);ctx.font="600 11px system-ui, sans-serif";ctx.textBaseline="middle";
+      ctx.save();ctx.scale(dpr,dpr);ctx.font="550 11px system-ui, sans-serif";ctx.textBaseline="middle";
       const used=[];
       for(const entry of scene.labels){
         const [px,py]=project(entry.position).map(v=>v/dpr);
@@ -186,9 +283,12 @@
         if(x<3||y<3||x+w>width/dpr-3||py>height/dpr-3)continue;
         if(used.some(r=>x<r.x+r.w+3&&x+w+3>r.x&&y<r.y+r.h+3&&y+h+3>r.y))continue;
         used.push({x,y,w,h});
-        ctx.fillStyle="rgba(251,251,242,.94)";ctx.fillRect(x,y,w,h);
-        ctx.strokeStyle="#abc1b6";ctx.lineWidth=1;ctx.strokeRect(x+.5,y+.5,w-1,h-1);
-        ctx.fillStyle="#203d38";ctx.fillText(entry.text,x+7,y+h/2);
+        ctx.fillStyle=light==="nuit"?"rgba(19,38,53,.93)":"rgba(251,250,244,.94)";
+        ctx.fillRect(x,y,w,h);
+        ctx.strokeStyle=light==="nuit"?"#8b9b9f":"#829494";ctx.lineWidth=1;
+        ctx.strokeRect(x+.5,y+.5,w-1,h-1);
+        ctx.beginPath();ctx.moveTo(px,y+h);ctx.lineTo(px,py);ctx.stroke();
+        ctx.fillStyle=light==="nuit"?"#f6eddc":"#20383b";ctx.fillText(entry.text,x+7,y+h/2);
         ctx.beginPath();ctx.arc(px,py,2,0,TAU);ctx.fill();
       }
       ctx.restore();
@@ -239,7 +339,17 @@
         for(const f of scene.faces)for(const p of f.points){
           depth=Math.max(depth,2*Math.hypot(p[0]-home.target[0],p[1]-home.target[1],p[2]-home.target[2]));
         }
+        applyLight(scene,lighting[light]);
         if(gpu)gpu.load(scene.vertices);reset();
+      },
+      setLight(preset) {
+        if(!Object.hasOwn(lighting,preset) || preset===light) return;
+        light=preset;
+        if(scene) {
+          applyLight(scene,lighting[light]);
+          if(gpu)gpu.load(scene.vertices);
+          schedule();
+        }
       },
       reset,zoom,rotate
     };

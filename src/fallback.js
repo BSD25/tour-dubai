@@ -30,7 +30,7 @@ export function createFallback(mount,{onStatus=()=>{},onLabels=()=>{}}={}){
     const co=Math.cos(angle),si=Math.sin(angle);
     const project=(x,y,z)=>({
       x:w*.51+(x*co-z*si-v.cx*co)*scale,
-      y:h*.81-((x*si+z*co)*.35+y*.68-v.cy*.68-v.cx*si*.35)*scale
+      y:h*.53-((x*si+z*co)*.35+y*.68-v.cy*.68-v.cx*si*.35)*scale
     });
     function shape(points,color,stroke){
       ctx.beginPath();
@@ -47,16 +47,25 @@ export function createFallback(mount,{onStatus=()=>{},onLabels=()=>{}}={}){
         c1=[x+dx/2,y-dy/2,z+dz/2],e=[x-dx/2,y-dy/2,z+dz/2],
         aa=[a[0],y+dy/2,a[2]],bb=[b[0],y+dy/2,b[2]],
         cc=[c1[0],y+dy/2,c1[2]],ee=[e[0],y+dy/2,e[2]];
-      shape([a,b,bb,aa],color,night?'#20435a':'#466977');
-      shape([b,c1,cc,bb],color,night?'#20435a':'#416878');
-      shape([c1,e,ee,cc],color,night?'#20435a':'#618b91');
-      shape([aa,bb,cc,ee],night?'#31546e':'#c3d6c9',night?'#75a2ac':'#8caca6');
+      const shade = (factor) => {
+        const rgb = [1,3,5].map(i => Math.min(255, Math.round(parseInt(color.slice(i,i+2),16) * factor)));
+        return 'rgb(' + rgb.join(',') + ')';
+      };
+      const edge = night ? 'rgba(25,41,53,.48)' : 'rgba(72,90,90,.33)';
+      if (si > 0) shape([a,e,ee,aa], shade(.88), edge);
+      else shape([b,c1,cc,bb], shade(.69), edge);
+      if (co > 0) shape([a,b,bb,aa], shade(.96), edge);
+      else shape([c1,e,ee,cc], shade(.84), edge);
+      shape([aa,bb,cc,ee], shade(1.09), edge);
     }
-    ctx.fillStyle=night?'#071626':'#0e2e3a';
+    const sky = ctx.createLinearGradient(0,0,0,h*.66);
+    sky.addColorStop(0,night?'#112636':'#a9c5cf');
+    sky.addColorStop(1,night?'#354657':'#f6ead7');
+    ctx.fillStyle=sky;
     ctx.fillRect(0,0,w,h);
-    const gradient=ctx.createLinearGradient(0,h*.48,0,h);
-    gradient.addColorStop(0,night?'#09283e':'#15536a');
-    gradient.addColorStop(1,night?'#113a4a':'#237a8a');
+    const gradient=ctx.createLinearGradient(0,h*.65,0,h);
+    gradient.addColorStop(0,night?'#274451':'#9bc7ca');
+    gradient.addColorStop(1,night?'#153744':'#6199a2');
     ctx.fillStyle=gradient;ctx.fillRect(0,h*.65,w,h*.35);
     box(0,-1,0,135,2,114,night?'#2a5557':'#6d8984');
     box(0,-.1,-42,135,.4,12,'#c7bf9c');
@@ -69,10 +78,24 @@ export function createFallback(mount,{onStatus=()=>{},onLabels=()=>{}}={}){
     }
     function tower(name){
       const b=BUILDINGS[name],fh=b.floorHeight,ht=b.floors*fh;
-      box(b.x,baseFloor+ht/2,b.z,b.width,ht,b.depth,night?'#1e536e':name==='office'?'#3f829c':'#529da8');
+      box(b.x,baseFloor+ht/2,b.z,b.width,ht,b.depth,night?'#284952':name==='office'?'#75a5b1':'#93b7b2');
+      if (night && !wire) {
+        const rooms = name === 'office' ? 6 : 5;
+        for (let i=0; i<b.floors; i++) {
+          const y = baseFloor + (i+.27)*fh;
+          for (let room=0;room<rooms;room++) {
+            if ((i*23+room*13+i*room)%17 >= 6) continue;
+            const x = b.x-b.width/2+(room+.22)*b.width/rooms;
+            const z = b.z + (co>0 ? -1 : 1)*b.depth/2;
+            const dx = .54*b.width/rooms;
+            shape([[x,y,z],[x+dx,y,z],[x+dx,y+fh*.46,z],[x,y+fh*.46,z]],
+              '#f5c993','rgba(242,200,147,.18)');
+          }
+        }
+      }
       for(let i=1;i<=b.floors;i++){
         const yy=baseFloor+i*fh;
-        box(b.x,yy,b.z,b.width+.3,.11,b.depth+.3,night?'#88c7ce':'#a8cbd0');
+        box(b.x,yy,b.z,b.width+.3,.11,b.depth+.3,night?'#65868b':'#bbc7bd');
       }
       for(let i=7;i<b.floors-2;i+=name==='office'?9:7){
         box(b.x,baseFloor+i*fh,b.z,b.width+1,.45,b.depth+1,'#93b7a5');
@@ -110,8 +133,8 @@ export function createFallback(mount,{onStatus=()=>{},onLabels=()=>{}}={}){
         ctx.fillStyle='#defcf4';ctx.fillText(label,pt.x-tw/2+9,pt.y);
       }
     }
-    ctx.fillStyle='#ffffff91';ctx.font='11px system-ui';
-    ctx.fillText('MODE AXONOMÉTRIQUE LOCAL · APERÇU INDICATIF',17,23);
+    ctx.fillStyle=night?'#dcebf0':'#243e45';ctx.font='11px system-ui';
+    ctx.fillText('APERÇU AXONOMÉTRIQUE',17,45);
   }
   function down(e){spin=true;startX=e.clientX;c.setPointerCapture?.(e.pointerId);}
   function move(e){if(spin){angle+=(e.clientX-startX)*.006;startX=e.clientX;render();}}

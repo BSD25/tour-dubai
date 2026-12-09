@@ -7,6 +7,7 @@
     wood: "#b7835d", darkWood: "#825c42", steel: "#496464", white: "#fff8e9",
     blue: "#409aa4", water: "#55b9ba", glint: "#96d4ca", poolTile: "#297e87",
     hedge: "#597a5c", leaf: "#73936d", turf1: "#668961", turf2: "#739569",
+    warmLight: "#ffe6ad", poolLight: "#a7f3ff",
     chalk: "#f1f0d7", court: "#519497", cushion: "#f1bb88", panel: "#344e65",
   };
 
@@ -47,6 +48,7 @@
   function planter(s, x, z, width, depth) {
     s.box(x, .3, z, width, .6, depth, c.edge);
     s.box(x, .79, z, width - .28, .5, depth - .22, c.hedge);
+    s.box(x, .42, z + depth / 2 + .014, width * .73, .055, .038, c.warmLight);
     const n = Math.max(1, Math.floor(width / 1.6));
     for (let i = 0; i < n; i++) {
       s.cylinder(x + ((i + .5) / n - .5) * width, 1.14, z, Math.min(.54, depth * .41),
@@ -77,6 +79,13 @@
     s.box(x, .13, z, width + .85, .26, depth + .85, c.white);
     s.box(x, .277, z, width + .18, .07, depth + .18, c.poolTile);
     s.box(x, .324, z, width, .045, depth, c.water);
+    // Pièces lumineuses affleurantes le long des deux margelles.
+    for (const side of [-1, 1]) {
+      for (const fraction of [-.32, 0, .32]) {
+        s.box(x + width * fraction, .320, z + side * (depth / 2 + .044),
+          Math.min(width * .15, 1.40), .027, .070, c.poolLight);
+      }
+    }
     if (lanes) {
       s.box(x, .359, z, width - .36, .03, .065, c.white);
       for (const offset of [-depth / 4, depth / 4]) {
@@ -154,6 +163,12 @@
   function baseDeck(s) {
     rooftop(s,62,42);
     football(s,-12,-8); padel(s,17,-12);
+    // Mâts en retrait des lignes de touche et de l’enceinte de padel.
+    for (const [x, z, direction] of [[-25, -19, 1], [1, 2.5, -1], [9, -18.3, 1], [25, -5.8, -1]]) {
+      s.box(x, 2.55, z, .16, 5.1, .16, c.steel);
+      s.box(x, 5.10, z + direction * .30, .68, .18, .78, c.steel);
+      s.box(x, 5.00, z + direction * .38, .54, .06, .52, c.warmLight);
+    }
     pool(s,-19,10,12,6);
     for (let i=0;i<5;i++) lounger(s,-26+i*2.7,16.9);
     parasol(s,-24.5,15.3); parasol(s,-16.5,15.3);
@@ -182,6 +197,9 @@
     // Façade face au bassin représentée ouverte pour lire les appareils.
     for(const dx of [-w/2,-w/6,w/6,w/2]) s.box(x+dx,1.77,z+d/2,.22,3.54,.22,c.steel);
     s.box(x,3.48,z+d/2,w,.26,.24,c.steel);
+    for (const dx of [-w / 3, 0, w / 3]) {
+      s.box(x + dx, 3.34, z + d / 2, w / 3 - .35, .065, .18, c.warmLight);
+    }
     for(const dx of [-9,-7.2,-5.4,-3.6]) treadmill(s,x+dx,z+.8);
     for(const dx of [0,2,4]) {
       s.box(x+dx,.51,z+1,.62,.45,1.65,c.slate);
@@ -207,6 +225,7 @@
       s.box(x+dx,1.65,z+dz,.22,3.3,.22,c.darkWood);
     }
     for (const dz of [-2.4,2.4]) s.box(x,3.22,z+dz,10.2,.25,.23,c.wood);
+    for (const dz of [-2.4, 2.4]) s.box(x, 3.07, z + dz, 9.2, .065, .15, c.warmLight);
     for(let i=0;i<8;i++) s.box(x-4.9+i*1.4,3.41,z,.17,.22,5.9,c.wood);
     for(let i=0;i<4;i++) for(let j=0;j<2;j++) {
       s.box(x+(i-1.5)*2.34,3.59,z+(j-.5)*2.42,2.27,.12,2.35,c.panel);

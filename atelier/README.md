@@ -6,7 +6,7 @@
 
 Ouvrir `index.html` dans un navigateur moderne, ou servir le dossier avec `python3 -m http.server 8000` et visiter `http://localhost:8000`. La modélisation et les calculs fonctionnent localement.
 
-- **Maquettes 3D** — Explorer le bâtiment entier, le plateau de bureaux tech, les commerces et la galerie, quatre logements meublés et les trois rooftops. Glisser pour tourner, utiliser la molette ou les boutons pour zoomer. Les commandes de caméra sont accessibles au clavier.
+- **Maquettes 3D** — Explorer le bâtiment entier, le plateau de bureaux tech, les commerces et la galerie, quatre logements meublés et les trois rooftops. Choisir Jour, Heure dorée ou Nuit pour comparer les reliefs de la façade et l’éclairage des espaces. Glisser pour tourner, utiliser la molette ou les boutons pour zoomer. Les commandes de caméra sont accessibles au clavier.
 - **Coupe** — Sélectionner une partie du bâtiment pour en lire les usages. Les plateaux de bureaux et les logements représentent chacun 21 000 m² utiles dans l’hypothèse de travail.
 - **Calculs** — Modifier la profondeur d’un balcon, l’évaporation imposée sur les bassins ou le loyer net d’un lot fictif. La page des scénarios rassemble les hypothèses et résultats de l’étude.
 

@@ -63,7 +63,12 @@
       if(meshIndex.has(key)) return meshIndex.get(key);
       if(!materialIndex.has(color)) {
         materialIndex.set(color,gltf.materials.length);
-        gltf.materials.push({name:color,pbrMetallicRoughness:{baseColorFactor:colorFactors(color),metallicFactor:0,roughnessFactor:.75}});
+        const baseColorFactor = colorFactors(color);
+        const material = { name: color, pbrMetallicRoughness: { baseColorFactor, metallicFactor: 0, roughnessFactor: .75 } };
+        if (color === "#ffe6ad" || color === "#a7f3ff") {
+          material.emissiveFactor = baseColorFactor.slice(0, 3);
+        }
+        gltf.materials.push(material);
       }
       if(!sharedGeometry.has(kind)){
         const {positions,normals}=geometry(kind);

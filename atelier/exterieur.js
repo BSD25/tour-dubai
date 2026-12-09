@@ -13,7 +13,8 @@ window.exterieur = function exterieur(scene) {
     frame: "#698982", glass: "#91b6b5", darkGlass: "#537d82",
     paleGlass: "#b9d1c9", deck: "#ccb99b", water: "#459ca8",
     pool: "#42b8c5", white: "#fff8e6", shrub: "#70947d",
-    foliage: "#79957d", soil: "#85715d", road: "#8c9996"
+    foliage: "#79957d", soil: "#85715d", road: "#8c9996",
+    warmLight: "#ffe6ad", poolLight: "#a7f3ff"
   };
   const podiumH = 14.10;
   const officesTop = 71.85;
@@ -39,6 +40,9 @@ window.exterieur = function exterieur(scene) {
   function pool(x, y, z, w, d) {
     box(x, y + 0.10, z, w + 0.82, 0.2, d + 0.82, m.porcelain);
     box(x, y + 0.215, z, w, 0.06, d, m.pool);
+    for (const side of [-1, 1]) {
+      stripe(x, y + 0.25, z + side * (d / 2 - 0.10), w * 0.83, 0.14, m.poolLight);
+    }
     stripe(x, y + 0.26, z + d * 0.20, w * 0.76, 0.10, "#9ededa");
     stripe(x - w * 0.14, y + 0.26, z - d * 0.15, w * 0.41, 0.07, "#92d8d6");
   }
@@ -83,6 +87,9 @@ window.exterieur = function exterieur(scene) {
   slab(0, 0.12, 44.15, 151, 0.48, 0.45, "#a8bab1");
   for (const x of [-62,-49,-34,-19,18,33,49,62]) {
     tree(x, 0.1, 37.5);
+    // Bornes de promenade, hors de la traversée publique.
+    box(x - 2.5, 0.67, 41.7, 0.31, 1.16, 0.31, m.frame);
+    box(x - 2.5, 1.15, 41.7, 0.35, 0.16, 0.35, m.warmLight);
     box(x + 2.8, 0.48, 40.1, 3.1, 0.72, 0.78, m.bronze);
   }
   // Pontons, bateaux de plaisance et contexte urbain en retrait.
@@ -100,6 +107,7 @@ window.exterieur = function exterieur(scene) {
   stripe(0, 0.08, 0, 7, 74, "#f2dfbe");
   for (const sign of [-1, 1]) {
     box(sign*23.4, 2.16, -0.8, 37.2, 4.26, 58.4, m.darkGlass);
+    box(sign * 23.4, 4.18, 28.57, 34.8, 0.13, 0.20, m.warmLight);
     for (let x=0;x<5;x++) box(sign*(8+x*7.7),2.16,28.55,0.42,4.28,0.36,m.bronze);
   }
   for (const z of [-29,0,29]) {
@@ -119,6 +127,11 @@ window.exterieur = function exterieur(scene) {
   for (let floor=1; floor<=15; floor++) {
     const top=podiumH+floor*3.85;
     slab(officeX,top,officeZ,50,40,0.38, floor%5===0 ? m.porcelain : m.shadow);
+    if (floor % 5 === 0) {
+      // Ruban sur le chant extérieur des trois corniches principales.
+      box(officeX, top - 0.22, officeZ + 20.02, 48.8, 0.14, 0.09, m.warmLight);
+      box(officeX + 25.02, top - 0.22, officeZ, 0.09, 0.14, 38.8, m.warmLight);
+    }
   }
   for (let x=-27;x<=17;x+=4) box(x,43,9.12,0.24,57.1,0.24,m.frame);
   for (let z=-27;z<=7;z+=4) box(19.12,43,z,0.24,57.1,0.24,m.frame);
@@ -155,6 +168,10 @@ window.exterieur = function exterieur(scene) {
       box(x,base+0.87,z+d/2-0.18,w-0.45,1.0,0.13,m.paleGlass);
       box(x+w/2-0.12,base+0.87,z,0.14,1.0,d-0.30,m.paleGlass);
       slab(x,base+1.40,z+d/2-0.18,w-0.35,0.18,0.12,m.porcelain);
+      if (n % 3 === 1) {
+        const bayX = x + (n % 2 ? -1 : 1) * w * 0.21;
+        box(bayX, base + 1.90, z + (d - 3) / 2 + 0.03, w * 0.19, 0.2, 0.10, m.warmLight);
+      }
       if (n%4===0) planter(x+w/2-3,base+0.35,z+d/2-1.0,4.6,1.0);
     }
     // Lames verticales, joints de baies et voile latéral clair.
@@ -172,6 +189,9 @@ window.exterieur = function exterieur(scene) {
   }
   for (let x=-23;x<=1;x+=2) box(x,roof+3.26,-20.4,0.28,0.25,12.6,m.bronze);
   for (let i=0;i<5;i++) box(-20.9+i*4.4,roof+3.48,-23.2,4.15,0.18,5.0,"#487277");
+  for (const x of [-23,-15,-7,1]) {
+    box(x, roof + 3.13, -20.4, 0.12, 0.12, 10.6, m.warmLight);
+  }
   planter(-22,roof,-8,2,6);
   planter(1,roof,-8,2,6);
   // Repères destinés à l'exploration, pas à l'exécution des travaux.

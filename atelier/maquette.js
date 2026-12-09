@@ -22,6 +22,9 @@ function displayScene(){
   const radius=apartment?{Studio:7,T2:9,T3:10.5,T4:13}[typeSelect.value]:defaultRadius;
   viewer.show(builder,{target,radius,yaw:.55,pitch});
 }
+document.querySelector(".light-picker").addEventListener("change", event => {
+  if (event.target.name === "lumiere") viewer.setLight(event.target.value);
+});
 sceneSelect.addEventListener("change",displayScene);
 typeSelect.addEventListener("change",displayScene);
 document.querySelector("#exportGlb").addEventListener("click",()=>{

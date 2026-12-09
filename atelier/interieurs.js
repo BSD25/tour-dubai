@@ -5,7 +5,7 @@
     wall: "#eee4d0", edge: "#c5b99e", floor: "#e1cfae", wood: "#ac7f55",
     oak: "#c99b69", dark: "#354548", glass: "#9bc0bd", blue: "#557781",
     sea: "#499b99", leaf: "#73865c", sand: "#ddc59d", cream: "#f7edd6",
-    rust: "#ae654b", white: "#f5f2e7", linen: "#b1c2ba", path: "#cfbfa8"
+    rust: "#ae654b", white: "#f5f2e7", linen: "#b1c2ba", path: "#cfbfa8", warmLight: "#ffe6ad"
   };
   function slab(s, x, z, w, d, colour, y = 0.045) {
     s.box(x, y, z, w, 0.08, d, colour);
@@ -74,6 +74,9 @@
       s.box(x, .795, bedZ + .36, bedW, .055, 1.18, i ? c.blue : c.rust);
       s.box(x, .82, bedZ - .68, bedW * .8, .13, .36, c.cream);
       s.box(start + .36, .34, back + .53, .42, .47, .44, c.oak);
+      // Applique à diffuseur opalin au-dessus de la table de chevet.
+      s.box(start + .36, 1.19, back + .09, .27, .38, .08, c.dark);
+      s.box(start + .36, 1.20, back + .16, .21, .29, .11, c.warmLight);
       s.label(x, 2.1, back + .25, rooms ? "Chambre " + (i + 1) : "Coin nuit");
     }
     // Cuisine côté mur et mobilier de séjour.
@@ -82,6 +85,12 @@
     s.box(left + .43, 1.04, divider + kitchenL / 2 + .3, .77, .1, kitchenL, c.cream);
     s.box(left + .43, 1.099, divider + .85, .44, .025, .48, c.dark);
     s.box(left + .43, 1.099, divider + kitchenL - .1, .41, .025, .38, c.glass);
+    // Ligne de lumière intégrée au chant avant du plan de travail.
+    s.box(left + .82, 1.025, divider + kitchenL / 2 + .3, .025, .045, kitchenL - .1, c.warmLight);
+    const lampX = right - .28, lampZ = divider + 1.65;
+    s.cylinder(lampX, .12, lampZ, .21, .10, c.dark);
+    s.cylinder(lampX, .81, lampZ, .04, 1.30, c.wood);
+    s.cylinder(lampX, 1.54, lampZ, .18, .22, c.warmLight);
     sofa(s, right - 1.5, divider + .85, Math.min(2.45, w * .27));
     slab(s, right - 1.5, front - .92, 1.74, 1.04, "#c29470", .10);
     s.cylinder(right - 1.5, .42, front - .90, .38, .56, c.wood);
@@ -107,6 +116,10 @@
       for (const z of [-12,-5.7]) {
         s.box(x, .48, z, 5.0, .78, 1.16, c.dark);
         s.box(x, .91, z, 6.3, .14, 1.84, c.cream);
+        // Luminaire de bureau sur pied, le long de l’axe médian du plateau.
+        s.box(x, 1.61, z, .09, 1.26, .12, c.dark);
+        s.box(x, 2.26, z, 3.6, .11, .26, c.dark);
+        s.box(x, 2.20, z, 3.52, .035, .23, c.warmLight);
         for (const dx of [-1.6,1.6]) {
           for (const side of [-1,1]) {
             s.box(x+dx, 1.33, z+side*.20, .83,.54,.07,c.dark);
@@ -128,6 +141,7 @@
         chair(s,x+1.85,10+dz,-1);
       }
       s.box(x,1.46,15.25,2.5,1.25,.12,c.dark);
+      s.box(x - 1, 1.74, 4.6, 7.3, .055, .14, c.warmLight);
     }
     slab(s,12.5,10,10,10.5,"#c7ab8e",.094);
     sofa(s,12,8.5,4.5);sofa(s,12,13,4.5);
@@ -151,6 +165,10 @@
       wall(s,x+5.64,z,.14,7,1.22);
       wall(s,x-3.5,z-side*3.47,4.2,.09,1.25,c.glass);
       wall(s,x+3.5,z-side*3.47,4.2,.09,1.25,c.glass);
+      for (const dx of [-3.5, 3.5]) {
+        s.box(x + dx, 1.36, z - side * 3.47, 4.2, .08, .16, c.dark);
+        s.box(x + dx, 1.34, z - side * 3.56, 4.03, .055, .045, c.warmLight);
+      }
       if (x===14) {
         s.box(x, .64, z+side*2.35,7,.99,1,c.wood);
         s.box(x,1.19,z+side*2.35,7.15,.12,1.1,c.cream);
@@ -173,6 +191,7 @@
     for(const x of [-18,-11,-4,3,10,17]){
       for(const z of [-2.7,2.7]) wall(s,x,z,.17,.17,3.15,c.dark);
       s.box(x,3.3,0,.24,.21,5.7,c.wood);
+      s.box(x,3.17,0,.16,.065,4.90,c.warmLight);
     }
     for(const z of [-2.65,2.65]) s.box(0,3.48,z,39,.2,.29,c.wood);
     for(const x of [-18.8,7.2,19.5])plant(s,x,1.92,.9);
