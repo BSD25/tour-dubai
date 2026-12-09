@@ -14,7 +14,7 @@ export function createFallback(mount,{onStatus=()=>{},onLabels=()=>{}}={}){
   const ctx=c.getContext('2d');
   if(!ctx) {onStatus('Le rendu de prévisualisation est indisponible sur cet appareil.');return {setView(){},setNight(){},setWire(){},setLabels(){},highlightFloor(){},reset(){},resize(){},dispose(){}};}
   let night=false,wire=false,showLabels=true,view='all',floor=20,angle=-.69,zoom=1,spin=false,startX=0,d=0;
-  const baseFloor = 14.1;
+  const baseFloor = PODIUM_HEIGHT;
   const views={
     all:{cx:0,cy:67,scale:1},office:{cx:-15,cy:90,scale:1.45},
     residential:{cx:18,cy:52,scale:1.7},retail:{cx:0,cy:10,scale:1.3},
@@ -71,47 +71,57 @@ export function createFallback(mount,{onStatus=()=>{},onLabels=()=>{}}={}){
     box(0,-.1,-42,135,.4,12,'#c7bf9c');
     box(0,.1,0,85,.5,62,night?'#40615e':'#a7b3a5');
     const p=BUILDINGS.retail;
-    box(0,baseFloor/2,0,p.width,baseFloor,p.depth,night?'#275875':'#4c99aa');
-    for(let f=1;f<3;f++) {
-      const y=f*4.7;
-      box(0,y,0,66,.21,42,night?'#9acdc4':'#c7d7c7');
+    for(let f=0;f<p.floors;f++) {
+      const bottom=f*p.floorHeight;
+      box(p.x,bottom+p.floorHeight/2,p.z,p.width,p.floorHeight,p.depth,night?'#275875':'#4c99aa');
+      box(p.x,bottom+p.floorHeight,p.z,p.width+.25,.21,p.depth+.25,night?'#9acdc4':'#c7d7c7');
     }
     function tower(name){
       const b=BUILDINGS[name],fh=b.floorHeight,ht=b.floors*fh;
-      box(b.x,baseFloor+ht/2,b.z,b.width,ht,b.depth,night?'#284952':name==='office'?'#75a5b1':'#93b7b2');
-      if (night && !wire) {
-        const rooms = name === 'office' ? 6 : 5;
-        for (let i=0; i<b.floors; i++) {
-          const y = baseFloor + (i+.27)*fh;
-          for (let room=0;room<rooms;room++) {
-            if ((i*23+room*13+i*room)%17 >= 6) continue;
-            const x = b.x-b.width/2+(room+.22)*b.width/rooms;
-            const z = b.z + (co>0 ? -1 : 1)*b.depth/2;
-            const dx = .54*b.width/rooms;
+      const facade=night?'#284952':name==='office'?'#75a5b1':'#93b7b2';
+      const rooms = name === 'office' ? 6 : 5;
+      for(let i=0;i<b.floors;i++){
+        const bottom=baseFloor+i*fh;
+        // The next storey hides the back of the slab below it.
+        box(b.x,bottom+fh/2,b.z,b.width,fh,b.depth,facade);
+        if(night && !wire){
+          const y=bottom+.27*fh;
+          for(let room=0;room<rooms;room++){
+            if((i*23+room*13+i*room)%17>=6) continue;
+            const x=b.x-b.width/2+(room+.22)*b.width/rooms;
+            const z=b.z+(co>0?-1:1)*b.depth/2;
+            const dx=.54*b.width/rooms;
             shape([[x,y,z],[x+dx,y,z],[x+dx,y+fh*.46,z],[x,y+fh*.46,z]],
               '#f5c993','rgba(242,200,147,.18)');
           }
         }
-      }
-      for(let i=1;i<=b.floors;i++){
-        const yy=baseFloor+i*fh;
-        box(b.x,yy,b.z,b.width+.3,.11,b.depth+.3,night?'#65868b':'#bbc7bd');
-      }
-      for(let i=7;i<b.floors-2;i+=name==='office'?9:7){
-        box(b.x,baseFloor+i*fh,b.z,b.width+1,.45,b.depth+1,'#93b7a5');
+        const level=i+1, y=bottom+fh;
+        const terrace=level>=7 && level<b.floors-2 && (level-7)%(name==='office'?9:7)===0;
+        box(b.x,y,b.z,b.width+(terrace?1:.3),terrace?.45:.11,b.depth+(terrace?1:.3),
+          terrace?'#93b7a5':night?'#65868b':'#bbc7bd');
+        if(name==='office' && view==='office' && level===floor){
+          box(b.x,y+.12,b.z,b.width+1,.28,b.depth+1,'#e1df85');
+        }
       }
       box(b.x,baseFloor+ht+.3,b.z,b.width+1,.65,b.depth+1,'#e1e6d9');
+      pool(POOLS.find(q=>q.id===name));
     }
-    tower('residential');tower('office');
-    // Pools are positioned on each building's flat roof.
-    for(const q of POOLS) {
+    function pool(q){
       box(q.x,q.y+.7,q.z,q.width+.8,.55,q.depth+.8,'#e3e5d7');
       box(q.x,q.y+1,q.z,q.width,.15,q.depth,'#30c5cc');
     }
-    box(AMENITIES.podiumSport.x,baseFloor+.7,AMENITIES.podiumSport.z,14,.2,9,'#3f947e');
-    if(view==='office'){
-      box(-15,baseFloor+(floor-.3)*3.75,-8,18,.5,17,'#e1df85');
-    }
+    const podiumPool=POOLS.find(q=>q.id==='podium');
+    const sport=AMENITIES.podiumSport;
+    // The volumes stand apart on the podium. Paint each roof with its own
+    // building, then paint closer objects according to the current camera.
+    const groups=[
+      {...BUILDINGS.office,draw:()=>tower('office')},
+      {...BUILDINGS.residential,draw:()=>tower('residential')},
+      {...podiumPool,draw:()=>pool(podiumPool)},
+      {...sport,draw:()=>box(sport.x,baseFloor+.7,sport.z,sport.width,.2,sport.depth,'#3f947e')}
+    ];
+    groups.sort((a,b)=>(b.x-a.x)*si+(b.z-a.z)*co);
+    groups.forEach(group=>group.draw());
     if(wire){
       ctx.fillStyle='#b9eedc';ctx.font='12px system-ui';ctx.fillText('VUE FILAIRE SIMPLIFIÉE',20,h-18);
     }

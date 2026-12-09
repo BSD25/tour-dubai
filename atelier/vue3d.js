@@ -255,10 +255,19 @@
     try {gpu=makeGpu();} catch { /* The same scene remains usable in software. */ }
     let scene, home, yaw=0, pitch=0, radius=20, target=[0,0,0], depth=100;
     let frame=0, light="jour";
+    let homeHalfWidth=0, homeHalfHeight=0;
     const positions=new Map();
     function basis(){
       const a=Math.sin(yaw), b=Math.cos(yaw), s=Math.sin(pitch), c=Math.cos(pitch);
       return {right:[b,0,-a], up:[-a*s,c,-b*s], eye:[a*c,s,b*c]};
+    }
+    // Fit the initial projection to the available rectangle. Keep the same zoom
+    // multiplier when resizing, rotating or relighting a manually adjusted view.
+    function pixelsPerMetre(width,height) {
+      const byRadius = Math.min(width,height) / (2 * home.radius);
+      const byWidth = width / (2 * Math.max(homeHalfWidth, .001) * 1.04);
+      const byHeight = height / (2 * Math.max(homeHalfHeight, .001) * 1.04);
+      return Math.min(byRadius, byWidth, byHeight) * home.radius / radius;
     }
     function render() {
       frame=0;
@@ -267,7 +276,7 @@
       const dpr=Math.min(window.devicePixelRatio || 1,2,gpu?Infinity:1200/Math.max(1,bounds.width));
       const width=Math.max(1,Math.round(bounds.width*dpr)), height=Math.max(1,Math.round(bounds.height*dpr));
       if (canvas.width!==width || canvas.height!==height) {canvas.width=width;canvas.height=height;}
-      const axes=basis(), scale=Math.min(width,height)/(2*radius);
+      const axes=basis(), scale=pixelsPerMetre(width,height);
       const centerX=dot(target,axes.right), centerY=dot(target,axes.up);
       function project(point){return [width/2+(dot(point,axes.right)-centerX)*scale,height/2-(dot(point,axes.up)-centerY)*scale];}
       backdrop(ctx,width,height,scene,axes,scale,project,lighting[light]);
@@ -305,7 +314,7 @@
     }
     function rotate(angle){yaw+=angle;schedule();}
     function pan(dx,dy) {
-      const axes=basis(), units=2*radius/Math.max(1,Math.min(canvas.clientWidth,canvas.clientHeight));
+      const axes=basis(), units=1/pixelsPerMetre(Math.max(1,canvas.clientWidth),Math.max(1,canvas.clientHeight));
       target=target.map((v,i)=>v+(-dx*axes.right[i]+dy*axes.up[i])*units);
     }
     canvas.style.touchAction="none";
@@ -334,13 +343,18 @@
     return {
       show(builder,options){
         scene=buildGeometry(builder);home={...options,target:[...options.target]};
-        // Adapt depth precision to the scene and leave headroom for panning.
+        reset();
+        const axes=basis();
         depth=3*home.radius;
+        homeHalfWidth=0;homeHalfHeight=0;
         for(const f of scene.faces)for(const p of f.points){
-          depth=Math.max(depth,2*Math.hypot(p[0]-home.target[0],p[1]-home.target[1],p[2]-home.target[2]));
+          const relative=p.map((v,i)=>v-home.target[i]);
+          homeHalfWidth=Math.max(homeHalfWidth,Math.abs(dot(relative,axes.right)));
+          homeHalfHeight=Math.max(homeHalfHeight,Math.abs(dot(relative,axes.up)));
+          depth=Math.max(depth,2*Math.hypot(...relative));
         }
         applyLight(scene,lighting[light]);
-        if(gpu)gpu.load(scene.vertices);reset();
+        if(gpu)gpu.load(scene.vertices);
       },
       setLight(preset) {
         if(!Object.hasOwn(lighting,preset) || preset===light) return;

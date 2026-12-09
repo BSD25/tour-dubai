@@ -105,38 +105,52 @@ window.exterieur = function exterieur(scene) {
   }
   // Le rez-de-chaussée est traversant. La galerie est matérialisée par un sol clair.
   stripe(0, 0.08, 0, 7, 74, "#f2dfbe");
+  const podiumFloorHeight = 4.7;
+  const podiumFloorSlab = 0.45;
+  const groundHeight = podiumFloorHeight - podiumFloorSlab;
   for (const sign of [-1, 1]) {
-    box(sign*23.4, 2.16, -0.8, 37.2, 4.26, 58.4, m.darkGlass);
+    box(sign*23.4, groundHeight/2, -0.8, 37.2, groundHeight, 58.4, m.darkGlass);
     box(sign * 23.4, 4.18, 28.57, 34.8, 0.13, 0.20, m.warmLight);
-    for (let x=0;x<5;x++) box(sign*(8+x*7.7),2.16,28.55,0.42,4.28,0.36,m.bronze);
+    for (let x=0;x<5;x++) box(sign*(8+x*7.7),groundHeight/2,28.55,0.42,groundHeight,0.36,m.bronze);
   }
   for (const z of [-29,0,29]) {
-    for (const x of [-4.2,4.2,-39.8,39.8]) cylinder(x,2.13,z,0.44,4.26,m.porcelain);
+    for (const x of [-4.2,4.2,-39.8,39.8]) cylinder(x,groundHeight/2,z,0.44,groundHeight,m.porcelain);
   }
   for (const floor of [2,3]) {
-    const low=(floor-1)*4.7;
-    box(0,low+2.10,0,81,4.20,60,m.glass);
-    slab(0,low,0,84,64,0.45,m.porcelain);
-    for (let x=-34;x<=34;x+=8.5) box(x,low+2.1,30.05,0.29,4.2,0.19,m.frame);
+    const low=(floor-1)*podiumFloorHeight;
+    const height=podiumFloorHeight-(floor===3 ? 0.55 : podiumFloorSlab);
+    box(0,low+height/2,0,81,height,60,m.glass);
+    slab(0,low,0,84,64,podiumFloorSlab,m.porcelain);
+    for (const side of [-1,1]) {
+      for (let x=-34;x<=34;x+=8.5) box(x,low+height/2,side*30.05,0.29,height,0.19,m.frame);
+    }
   }
   slab(0,podiumH,0,84,64,0.55,m.limestone);
 
-  // Les grands plateaux de bureaux reculent vers le parvis pour libérer le toit du socle.
+  // Un seul plateau au niveau 19 : son parement sert aussi de rive aux bureaux.
   const officeX=-5, officeZ=-10;
-  box(officeX,(podiumH+officesTop)/2,officeZ,48,officesTop-podiumH,38,m.glass);
+  const officeSlab=0.38, deckSlab=0.48;
+  const glazingTop=officesTop-deckSlab;
+  const glassHeight=glazingTop-podiumH, glassY=podiumH+glassHeight/2;
+  box(officeX,glassY,officeZ,48,glassHeight,38,m.glass);
   for (let floor=1; floor<=15; floor++) {
     const top=podiumH+floor*3.85;
-    slab(officeX,top,officeZ,50,40,0.38, floor%5===0 ? m.porcelain : m.shadow);
+    const transition=floor===15;
+    slab(officeX,top,officeZ,50,40,transition ? deckSlab : officeSlab,
+      transition ? m.deck : floor%5===0 ? m.porcelain : m.shadow);
     if (floor % 5 === 0) {
-      // Ruban sur le chant extérieur des trois corniches principales.
-      box(officeX, top - 0.22, officeZ + 20.02, 48.8, 0.14, 0.09, m.warmLight);
-      box(officeX + 25.02, top - 0.22, officeZ, 0.09, 0.14, 38.8, m.warmLight);
+      for (const side of [-1,1]) {
+        box(officeX, top - 0.22, officeZ + side*20.02, 48.8, 0.14, 0.09, m.warmLight);
+        box(officeX + side*25.02, top - 0.22, officeZ, 0.09, 0.14, 38.8, m.warmLight);
+      }
     }
   }
-  for (let x=-27;x<=17;x+=4) box(x,43,9.12,0.24,57.1,0.24,m.frame);
-  for (let z=-27;z<=7;z+=4) box(19.12,43,z,0.24,57.1,0.24,m.frame);
+  for (const side of [-1,1]) {
+    for (let dx=-22;dx<=22;dx+=4) box(officeX+dx,glassY,officeZ+side*19.06,0.24,glassHeight,0.24,m.frame);
+    for (let dz=-17;dz<=17;dz+=4) box(officeX+side*24.06,glassY,officeZ+dz,0.24,glassHeight,0.24,m.frame);
+  }
   for (const x of [-28.9,-27.9,-26.9,17.1,18.1,19.1]) {
-    box(x,43,9.45,0.32,56.9,0.82,m.bronze);
+    box(x,glassY,9.45,0.32,glassHeight,0.82,m.bronze);
   }
   court(-21.8,podiumH,21.2,31,15,false);
   court(8.7,podiumH,22.0,20,10,true);
@@ -146,8 +160,8 @@ window.exterieur = function exterieur(scene) {
   planter(14,podiumH,31,20,1.1);
 
   // Niveau 19 : salle de sport et bassin de nage sur la même dalle de transition.
-  slab(officeX,officesTop,officeZ,50,40,0.48,m.deck);
-  box(-7, (officesTop+homeBase)/2, -14,38.2,homeBase-officesTop,29,m.darkGlass);
+  const gymHeight=homeBase-0.10-officesTop;
+  box(-7,officesTop+gymHeight/2,-14,38.2,gymHeight,29,m.darkGlass);
   pool(-6,officesTop,6.6,25,4);
   for (const x of [-21,9,13]) box(x,officesTop+0.36,5.9,1.1,0.5,2.0,m.porcelain);
   planter(16.7,officesTop,-4,2.0,13);
@@ -158,16 +172,29 @@ window.exterieur = function exterieur(scene) {
     {start:10,end:17, x:-9, z:-14, w:34, d:30},
     {start:17,end:21, x:-11,z:-15, w:30, d:28}
   ];
-  for (const part of homes) {
+  for (const [partIndex,part] of homes.entries()) {
     const {start,end,x,z,w,d}=part;
     const bottom=homeBase+start*3.25, top=homeBase+end*3.25;
-    box(x,(bottom+top)/2,z,w-2.8,top-bottom,d-3.0,m.darkGlass);
+    // Le vitrage s'arrête sous le prochain plancher, y compris au dernier toit.
+    const soffit=top-(end===21 ? 0.56 : 0.10);
+    const glassHeight=soffit-bottom, glassY=bottom+glassHeight/2;
+    box(x,glassY,z,w-2.8,glassHeight,d-3.0,m.darkGlass);
     for (let n=start;n<end;n++) {
       const base=homeBase+n*3.25;
-      slab(x,base+0.33,z,w,d,0.43,m.porcelain);
-      box(x,base+0.87,z+d/2-0.18,w-0.45,1.0,0.13,m.paleGlass);
-      box(x+w/2-0.12,base+0.87,z,0.14,1.0,d-0.30,m.paleGlass);
-      slab(x,base+1.40,z+d/2-0.18,w-0.35,0.18,0.12,m.porcelain);
+      // Au retrait, la dalle ferme toute l'emprise du niveau précédent.
+      // Elle porte à la fois le niveau plus étroit et sa terrasse découverte.
+      const deck = n===start && partIndex>0 ? homes[partIndex-1] : part;
+      slab(deck.x,base+0.33,deck.z,deck.w,deck.d,0.43,m.porcelain);
+      // Les quatre garde-corps reposent sur le balcon. Les travées latérales
+      // se terminent contre les traverses pour éviter les faces doubles aux angles.
+      const railY=base+0.33, railH=1.02, inset=0.18;
+      const spanX=deck.w-2*inset, spanZ=deck.d-2*inset;
+      for (const side of [-1,1]) {
+        box(deck.x,railY+railH/2,deck.z+side*spanZ/2,spanX+.13,railH,.13,m.paleGlass);
+        box(deck.x+side*spanX/2,railY+railH/2,deck.z,.13,railH,spanZ-.13,m.paleGlass);
+        box(deck.x,railY+railH+.06,deck.z+side*spanZ/2,spanX+.18,.12,.18,m.porcelain);
+        box(deck.x+side*spanX/2,railY+railH+.06,deck.z,.18,.12,spanZ-.18,m.porcelain);
+      }
       if (n % 3 === 1) {
         const bayX = x + (n % 2 ? -1 : 1) * w * 0.21;
         box(bayX, base + 1.90, z + (d - 3) / 2 + 0.03, w * 0.19, 0.2, 0.10, m.warmLight);
@@ -177,9 +204,13 @@ window.exterieur = function exterieur(scene) {
     // Lames verticales, joints de baies et voile latéral clair.
     for (let step=0;step<7;step++) {
       const xx=x-w/2+2.2+step*(w-4.4)/6;
-      box(xx,(bottom+top)/2,z+(d-3)/2+0.05,0.26,top-bottom,0.17,m.bronze);
+      for (const side of [-1,1]) box(xx,glassY,z+side*((d-3)/2+0.05),0.26,glassHeight,0.17,m.bronze);
     }
-    box(x-w/2+0.6,(bottom+top)/2,z-3,1.1,top-bottom,d-8,m.porcelain);
+    for (let i=1;i<=5;i++) {
+      const zz=z-d/2+i*d/6;
+      box(x+(w-2.8)/2+.05,glassY,zz,.17,glassHeight,.26,m.frame);
+    }
+    box(x-w/2+0.6,glassY,z-3,1.1,glassHeight,d-8,m.porcelain);
   }
   slab(-11,roof,-15,30.5,28.5,0.56,m.limestone);
   pool(-10.2,roof,-6.0,10,4);

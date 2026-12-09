@@ -119,13 +119,14 @@ export function createScene(mount, {onStatus=()=>{}, onLabels=()=>{}}={}) {
     const tree=new THREE.Mesh(sphereGeo,leaf);
     tree.scale.set(2.2*s,2.5*s,2.1*s);tree.position.set(x,y+5.6*s,z);parent.add(tree);
   }
+  const deckTop = { podium: .28 + .92/2, tower: .45 + .65/2 };
   function pool(x,z,y,w,d) {
-    box(w+.85,.65,d+.85,x,y+.31,z,waterEdge);
-    box(w,.12,d,x,y+.71,z,turquoise);
+    box(w+.85,.24,d+.85,x,y+.12,z,waterEdge);
+    box(w,.08,d,x,y+.26,z,turquoise);
     for(let i=0;i<4;i++){
       const side=i<2? -1:1;
       const chairX=x+(i%2===0?-w*.34:w*.34);
-      box(1.8,.12,3,chairX,y+.55,z+side*(d/2+2.3),bright);
+      box(1.8,.12,3,chairX,y+.12,z+side*(d/2+2.3),bright);
     }
   }
 
@@ -176,7 +177,7 @@ export function createScene(mount, {onStatus=()=>{}, onLabels=()=>{}}={}) {
     // Floor lines, facade mullions and photovoltaic-effect shading ribs.
     for(let f=0;f<=b.floors;f++){
       const y=y0+f*b.floorHeight;
-      box(b.width+.38,.16,b.depth+.38,b.x,y,b.z,frame);
+      box(b.width+.55,.16,b.depth+.55,b.x,y,b.z,frame);
     }
     for(let side of [-1,1]){
       const zz=b.z+side*(b.depth/2+.045);
@@ -210,7 +211,10 @@ export function createScene(mount, {onStatus=()=>{}, onLabels=()=>{}}={}) {
   box(14,.14,.14,AMENITIES.podiumSport.x,PODIUM_HEIGHT+.87,AMENITIES.podiumSport.z,sportLine);
   for(const dx of [-5.7,5.7]) box(.12,.15,8.5,AMENITIES.podiumSport.x+dx,PODIUM_HEIGHT+.87,AMENITIES.podiumSport.z,sportLine);
   box(11,.12,.1,AMENITIES.podiumSport.x,PODIUM_HEIGHT+2.1,AMENITIES.podiumSport.z,sportLine);
-  for (const q of POOLS) pool(q.x,q.z,q.y,q.width,q.depth);
+  for (const q of POOLS) {
+    const deck = q.id === 'podium' ? deckTop.podium : deckTop.tower;
+    pool(q.x,q.z,q.y+deck,q.width,q.depth);
+  }
   // Rooftop planting (not structural drawings).
   for(let i=0;i<5;i++){
     box(2.4,.8,1.4,-28+i*3,PODIUM_HEIGHT+.8,7.8,grass);

@@ -184,18 +184,28 @@ if(typeof document!=="undefined") {
     const keys=Object.keys(rows[0]);
     return "\uFEFF"+[keys.join(";"),...rows.map(row=>keys.map(k=>typeof row[k]==="number"?String(Math.round(row[k]*1e6)/1e6).replace(".",","):row[k]).join(";"))].join("\r\n")+"\r\n";
   }
-  for(const input of Object.values(refs))input.addEventListener("input",render);
+  // Only the most recent user action may replace the displayed assumptions.
+  let revision = 0;
+  for (const input of Object.values(refs)) {
+    input.addEventListener("input", () => { revision++; render(); });
+  }
   byId("save").onclick=()=>download("tour-dubai-scenario.json",JSON.stringify(read(),null,2),"application/json");
   byId("csvEnergy").onclick=()=>{const a=read().assumptions;const rows=[false,true].flatMap(p=>energyDay(a,p).map(r=>({commande:p?"presence":"horaire",heure:r.hour,temperature_C:r.outdoor,transmission_kWh:r.transmission,eclairage_kWh:r.light,informatique_kWh:r.it,electricite_froid_kWh:r.cooling,demande_kWh:r.demand,pv_kWh:r.pv,autoconsommation_kWh:r.used,import_kWh:r.grid,surplus_kWh:r.surplus})));download("energie-kWh.csv",csv(rows),"text/csv;charset=utf-8");};
   byId("csvFinance").onclick=()=>{const rows=portfolio(read()).rows.map(r=>({annee:r.year,cout_AED:r.capex,ventes_AED:r.sales,loyer_net_AED:r.rent,charges_AED:r.charges,revente_AED:r.resale,flux_economique_AED:r.flow,interets_AED:r.interest,tirage_AED:r.draw,remboursement_AED:r.repay,tresorerie_AED:r.cash,dette_AED:r.debt}));download("finances-AED.csv",csv(rows),"text/csv;charset=utf-8");};
-  byId("reset").onclick=()=>write(defaults());
+  byId("reset").onclick = () => { revision++; write(defaults()); };
   byId("load").onchange=async e=>{
     const f=e.target.files[0];if(!f)return;
+    const requestedRevision = ++revision;
+    e.target.value = "";
     try{
       if(f.size>150000)throw new Error("Fichier trop volumineux.");
-      const scenario=JSON.parse(await f.text());write(scenario);byId("message").textContent="Scénario chargé.";
-    }catch(error){byId("message").textContent="Import refusé. "+error.message;}
-    e.target.value="";
+      const text = await f.text();
+      if (revision !== requestedRevision) return;
+      write(JSON.parse(text));
+      byId("message").textContent="Scénario chargé.";
+    } catch (error) {
+      if (revision === requestedRevision) byId("message").textContent="Import refusé. "+error.message;
+    }
   };
   render();
 }
