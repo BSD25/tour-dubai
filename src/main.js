@@ -1,5 +1,5 @@
 import { PROGRAMS } from './data.js';
-import { createFallback } from './fallback.js';
+import { createFallback } from './fallback.js?v=033bba96';
 const mount=document.querySelector('#scene');
 const status=document.querySelector('#sceneStatus');
 const labelRoot=document.querySelector('#labels');
@@ -43,7 +43,7 @@ observer?.observe(mount);window.addEventListener('resize',()=>engine.resize());
 async function upgrade(){
  let timer;const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Délai réseau dépassé')),7000)});
  try{
-  const module=await Promise.race([import('./scene.js'),timeout]);
+  const module=await Promise.race([import('./scene.js?v=931124a0'),timeout]);
   clearTimeout(timer);
   const old=engine;const next=module.createScene(mount,{onStatus:m=>status.textContent=m,onLabels:showLabels});
   old.dispose();engine=next;
