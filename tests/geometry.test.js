@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { BUILDINGS, AMENITIES, PROGRAMS } from '../src/data.js';
+import { PODIUM_HEIGHT, heightOf, roofOf, footprint, overlaps, inside, POOLS, FOCUS, validateLayout } from '../src/geometry.js';
+
+test('40 étages pour la tour de bureaux', () => assert.equal(BUILDINGS.office.floors,40));
+test('22 niveaux pour les résidences', () => assert.equal(BUILDINGS.residential.floors,22));
+test('3 niveaux pour le podium commercial', () => assert.equal(BUILDINGS.retail.floors,3));
+test('hauteur de bureaux cohérente', () => assert.equal(heightOf('office'),150));
+test('hauteur du podium cohérente', () => assert.ok(Math.abs(PODIUM_HEIGHT-14.1)<1e-8));
+test('toits au-dessus du podium', () => assert.ok(roofOf('office')>roofOf('residential') && roofOf('residential')>roofOf('retail')));
+test('trois piscines', () => assert.deepEqual(POOLS.map(p=>p.id),['office','residential','podium']));
+test('piscines dimensions strictement positives', () => assert.ok(POOLS.every(p=>p.width>0 && p.depth>0)));
+test('tours distinctes', () => assert.equal(overlaps(BUILDINGS.office,BUILDINGS.residential),false));
+test('tours à l’intérieur du podium', () => assert.ok(inside(BUILDINGS.office,BUILDINGS.retail) && inside(BUILDINGS.residential,BUILDINGS.retail)));
+test('piscine du podium sans collision tour', () => assert.ok(!overlaps(AMENITIES.podiumPool,BUILDINGS.office) && !overlaps(AMENITIES.podiumPool,BUILDINGS.residential)));
+test('terrain de sport hors des tours', () => assert.ok(!overlaps(AMENITIES.podiumSport,BUILDINGS.office) && !overlaps(AMENITIES.podiumSport,BUILDINGS.residential)));
+test('cinq programmes avec textes et caractéristiques', () => assert.equal(Object.keys(PROGRAMS).filter(k=>PROGRAMS[k].title && PROGRAMS[k].features.length).length,5));
+test('cinq vues de caméra', () => assert.deepEqual(Object.keys(FOCUS),Object.keys(PROGRAMS)));
+test('emprises cohérentes', () => assert.ok(footprint(BUILDINGS.retail).maxX>footprint(BUILDINGS.retail).minX));
+test('aucune collision géométrique identifiée', () => assert.deepEqual(validateLayout(),[]));
