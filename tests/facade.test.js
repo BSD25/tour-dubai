@@ -40,3 +40,15 @@ test('Les quatre côtés des balcons sont raccordés à leur dalle sur les 21 ni
     assert.ok(lateral.some(b=>b.x<deck.x) && lateral.some(b=>b.x>deck.x));
   }
 });
+
+test('La façade ouest laisse les baies et les garde-corps visibles sur les trois retraits', () => {
+  for (const [x, width, base, levels] of [[-7,38,76.5,10],[-9,34,109,7],[-11,30,131.75,4]]) {
+    const westEdge=x-width/2;
+    const westPiers=boxes.filter(b=>b.color==='#f6f2e7' && b.h>levels*3 && near(b.bottom,base) && Math.abs(b.x-westEdge)<2);
+    assert.equal(westPiers.length,3);
+    for(const pier of westPiers) {
+      assert.ok(pier.x-pier.w/2>westEdge+.5);
+      assert.ok(pier.d<1);
+    }
+  }
+});

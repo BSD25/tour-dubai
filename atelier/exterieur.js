@@ -206,11 +206,17 @@ window.exterieur = function exterieur(scene) {
       const xx=x-w/2+2.2+step*(w-4.4)/6;
       for (const side of [-1,1]) box(xx,glassY,z+side*((d-3)/2+0.05),0.26,glassHeight,0.17,m.bronze);
     }
-    for (let i=1;i<=5;i++) {
-      const zz=z-d/2+i*d/6;
-      box(x+(w-2.8)/2+.05,glassY,zz,.17,glassHeight,.26,m.frame);
+    for (const side of [-1,1]) {
+      const glazingX=x+side*(w-2.8)/2;
+      for (let i=1;i<=5;i++) {
+        const zz=z-d/2+i*d/6;
+        box(glazingX+side*.05,glassY,zz,.17,glassHeight,.26,m.frame);
+      }
     }
-    box(x-w/2+0.6,glassY,z-3,1.1,glassHeight,d-8,m.porcelain);
+    // Trois lames claires rythment la façade ouest, en retrait du nez de balcon.
+    for (const bay of [-1,0,1]) {
+      box(x-(w-2.8)/2-.17,glassY,z+bay*(d-3)*.32,.42,glassHeight,.78,m.porcelain);
+    }
   }
   slab(-11,roof,-15,30.5,28.5,0.56,m.limestone);
   pool(-10.2,roof,-6.0,10,4);
